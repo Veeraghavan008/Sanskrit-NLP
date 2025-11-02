@@ -1,0 +1,274 @@
+import React, { useState } from 'react';
+import { BookOpen, Languages, Split, Type, ChevronRight } from 'lucide-react';
+
+const SanskritNLPDemo = () => {
+  const [activeTab, setActiveTab] = useState('tokenize');
+
+  const sampleTexts = [
+    { devanagari: "रामः वनं गच्छति", iast: "rāmaḥ vanaṃ gacchati", meaning: "Rama goes to the forest" },
+    { devanagari: "सीता पुष्पाणि पश्यति", iast: "sītā puṣpāṇi paśyati", meaning: "Sita sees flowers" },
+    { devanagari: "धर्मो रक्षति रक्षितः", iast: "dharmo rakṣati rakṣitaḥ", meaning: "Dharma protects those who protect it" }
+  ];
+
+  const tokenize = (text) => {
+    return text.split(/\s+/).filter(w => w.length > 0);
+  };
+
+  const devanagariToIAST = {
+    'अ': 'a', 'आ': 'ā', 'इ': 'i', 'ई': 'ī', 'उ': 'u', 'ऊ': 'ū',
+    'ऋ': 'ṛ', 'ॠ': 'ṝ', 'ऌ': 'ḷ', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+    'क': 'ka', 'ख': 'kha', 'ग': 'ga', 'घ': 'gha', 'ङ': 'ṅa',
+    'च': 'ca', 'छ': 'cha', 'ज': 'ja', 'झ': 'jha', 'ञ': 'ña',
+    'ट': 'ṭa', 'ठ': 'ṭha', 'ड': 'ḍa', 'ढ': 'ḍha', 'ण': 'ṇa',
+    'त': 'ta', 'थ': 'tha', 'द': 'da', 'ध': 'dha', 'न': 'na',
+    'प': 'pa', 'फ': 'pha', 'ब': 'ba', 'भ': 'bha', 'म': 'ma',
+    'य': 'ya', 'र': 'ra', 'ल': 'la', 'व': 'va',
+    'श': 'śa', 'ष': 'ṣa', 'स': 'sa', 'ह': 'ha',
+    'ं': 'ṃ', 'ः': 'ḥ', '्': ''
+  };
+
+  const transliterate = (text) => {
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (devanagariToIAST[char]) {
+        result += devanagariToIAST[char];
+      } else if (char === ' ') {
+        result += ' ';
+      } else {
+        const nextChar = text[i + 1];
+        if (nextChar && nextChar !== '्') {
+          result += char;
+        }
+      }
+    }
+    return result;
+  };
+
+  const analyzeSandhi = (word) => {
+    const sandhiRules = [
+      { pattern: /aḥ$/, description: "Visarga at end" },
+      { pattern: /ṃ$/, description: "Anusvara at end" },
+      { pattern: /ā.*a$/, description: "Long vowel + short vowel pattern" },
+      { pattern: /ti$/, description: "Verb ending -ti" }
+    ];
+
+    const matches = sandhiRules
+      .filter(rule => rule.pattern.test(word))
+      .map(rule => rule.description);
+
+    return matches.length > 0 ? matches : ["No common sandhi patterns detected"];
+  };
+
+  const analyzeFrequency = (texts) => {
+    const freq = {};
+    texts.forEach(t => {
+      const chars = t.devanagari.replace(/\s+/g, '').split('');
+      chars.forEach(char => {
+        freq[char] = (freq[char] || 0) + 1;
+      });
+    });
+    return Object.entries(freq)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+  };
+
+  const renderContent = () => {
+    switch(activeTab) {
+      case 'tokenize':
+        return (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800">Word Tokenization</h3>
+            {sampleTexts.map((text, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-lg border border-gray-200">
+                <div className="mb-2">
+                  <span className="text-sm text-gray-500">Original:</span>
+                  <p className="text-xl font-hindi">{text.devanagari}</p>
+                </div>
+                <div className="mb-2">
+                  <span className="text-sm text-gray-500">Tokens:</span>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    {tokenize(text.devanagari).map((token, i) => (
+                      <span key={i} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-hindi">
+                        {token}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="text-sm text-gray-600 italic">
+                  Meaning: {text.meaning}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'transliterate':
+        return (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800">Transliteration (Devanagari to IAST)</h3>
+            {sampleTexts.map((text, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-lg border border-gray-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-sm text-gray-500">Devanagari:</span>
+                    <p className="text-xl font-hindi mt-1">{text.devanagari}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm text-gray-500">IAST:</span>
+                    <p className="text-lg mt-1 font-mono">{text.iast}</p>
+                  </div>
+                </div>
+                <div className="mt-2 text-sm text-gray-600 italic">
+                  {text.meaning}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'sandhi':
+        return (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800">Sandhi Analysis</h3>
+            {sampleTexts.map((text, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-lg border border-gray-200">
+                <div className="mb-2">
+                  <span className="text-sm text-gray-500">Text:</span>
+                  <p className="text-xl font-hindi">{text.devanagari}</p>
+                </div>
+                <div className="space-y-2">
+                  {tokenize(text.iast).map((word, i) => (
+                    <div key={i} className="pl-4 border-l-2 border-blue-300">
+                      <span className="font-mono font-semibold">{word}</span>
+                      <ul className="text-sm text-gray-600 mt-1">
+                        {analyzeSandhi(word).map((rule, j) => (
+                          <li key={j} className="ml-4">• {rule}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'frequency':
+        const freqData = analyzeFrequency(sampleTexts);
+        return (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800">Character Frequency Analysis</h3>
+            <div className="bg-white p-4 rounded-lg border border-gray-200">
+              <div className="space-y-2">
+                {freqData.map(([char, count], idx) => (
+                  <div key={idx} className="flex items-center gap-4">
+                    <span className="text-2xl font-hindi w-12">{char}</span>
+                    <div className="flex-1">
+                      <div className="bg-gray-200 rounded-full h-6 overflow-hidden">
+                        <div 
+                          className="bg-gradient-to-r from-blue-500 to-purple-500 h-full flex items-center justify-end pr-2"
+                          style={{ width: `${(count / freqData[0][1]) * 100}%` }}
+                        >
+                          <span className="text-white text-xs font-semibold">{count}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h4 className="font-semibold text-blue-900 mb-2">Dataset Summary:</h4>
+              <ul className="text-sm text-blue-800 space-y-1">
+                <li>• Total sentences: {sampleTexts.length}</li>
+                <li>• Total words: {sampleTexts.reduce((sum, t) => sum + tokenize(t.devanagari).length, 0)}</li>
+                <li>• Unique characters: {Object.keys(analyzeFrequency(sampleTexts).reduce((acc, [char]) => ({...acc, [char]: 1}), {})).length}</li>
+              </ul>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 p-6">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">Sanskrit NLP Demo</h1>
+          <p className="text-gray-600">Natural Language Processing for Sanskrit Texts</p>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md p-2 mb-6 grid grid-cols-2 md:grid-cols-4 gap-2">
+          <button
+            onClick={() => setActiveTab('tokenize')}
+            className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-all ${
+              activeTab === 'tokenize' 
+                ? 'bg-blue-500 text-white shadow-md' 
+                : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <Split size={20} />
+            <span className="text-sm font-medium">Tokenize</span>
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('transliterate')}
+            className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-all ${
+              activeTab === 'transliterate' 
+                ? 'bg-blue-500 text-white shadow-md' 
+                : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <Languages size={20} />
+            <span className="text-sm font-medium">Transliterate</span>
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('sandhi')}
+            className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-all ${
+              activeTab === 'sandhi' 
+                ? 'bg-blue-500 text-white shadow-md' 
+                : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <ChevronRight size={20} />
+            <span className="text-sm font-medium">Sandhi</span>
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('frequency')}
+            className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-all ${
+              activeTab === 'frequency' 
+                ? 'bg-blue-500 text-white shadow-md' 
+                : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <Type size={20} />
+            <span className="text-sm font-medium">Frequency</span>
+          </button>
+        </div>
+
+        <div className="bg-gradient-to-br from-white to-gray-50 rounded-lg shadow-lg p-6">
+          {renderContent()}
+        </div>
+
+        <div className="mt-6 text-center text-sm text-gray-600">
+          <p>Sample dataset with 3 Sanskrit sentences for demonstration purposes</p>
+        </div>
+      </div>
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap');
+        .font-hindi {
+          font-family: 'Noto Sans Devanagari', sans-serif;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default SanskritNLPDemo;
